@@ -223,9 +223,13 @@ The app is designed as **one Node service + one managed PostgreSQL database**.
 
 ### Notes
 
-- **Uploads**: local disk storage works on hosts with a persistent volume. On ephemeral
-  filesystems, set the Cloudinary variables so admin uploads survive restarts. Seed artwork is
-  committed to the repo and always available.
+- **Free Render instance**: the current `free` plan spins down after ~15 minutes of inactivity.
+  A Supabase `pg_cron` job pings `/api/health` every 10 minutes so the service and the Supabase
+  project stay active. For guaranteed 24/7 uptime, upgrade the service to the `starter` plan in
+  Render.
+- **Uploads**: with `SUPABASE_*` configured, admin uploads are stored in the public Supabase
+  Storage bucket `product-images`, so they survive redeploys. Without it, local disk storage needs a
+  persistent volume. Seed artwork is committed to the repo and always available.
 - **Cookies**: the admin session is an httpOnly cookie scoped to the site origin. Single-service
   deployment avoids cross-origin cookie issues.
 - **Migrations**: always use `prisma migrate deploy` in production (never `migrate dev`).
