@@ -197,6 +197,7 @@ The app is designed as **one Node service + one managed PostgreSQL database**.
 | `ADMIN_NAME`            | seed     | Display name                                       |
 | `CLOUDINARY_*`          | no       | Enables Cloudinary image storage                   |
 | `UPLOAD_DIR`            | no       | Persistent upload path (e.g. `/var/data/uploads`)  |
+| `SUPABASE_*`            | no       | Supabase Storage for uploads (public bucket)       |
 
 > **Supabase:** copy the **Session pooler** connection string (port `5432`) and append
 > `?sslmode=require`. The transaction pooler (port `6543`) needs `?pgbouncer=true`, which is meant

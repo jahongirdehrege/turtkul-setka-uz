@@ -16,6 +16,9 @@ const envSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   CLOUDINARY_FOLDER: z.string().default('turtkul-setka'),
   UPLOAD_DIR: z.string().optional().default(''),
+  SUPABASE_URL: z.string().optional().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
+  SUPABASE_STORAGE_BUCKET: z.string().default('product-images'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -29,6 +32,9 @@ export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
 export const isCloudinaryEnabled = Boolean(
   env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET,
+);
+export const isSupabaseStorageEnabled = Boolean(
+  env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.SUPABASE_STORAGE_BUCKET,
 );
 export const allowedOrigins = [
   env.SITE_URL,

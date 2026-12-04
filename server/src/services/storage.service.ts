@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { v2 as cloudinary } from 'cloudinary';
-import { env, isCloudinaryEnabled } from '../config/env.js';
+import { env, isCloudinaryEnabled, isSupabaseStorageEnabled } from '../config/env.js';
 import { ApiError } from '../utils/http.js';
 
 if (isCloudinaryEnabled) {
@@ -13,6 +13,18 @@ if (isCloudinaryEnabled) {
     api_secret: env.CLOUDINARY_API_SECRET,
     secure: true,
   });
+}
+
+const SUPABASE_URL = env.SUPABASE_URL.replace(/\/+$/, '');
+const SUPABASE_BUCKET = env.SUPABASE_STORAGE_BUCKET;
+const SUPABASE_PREFIX = 'supabase:';
+
+function supabaseHeaders(contentType?: string): Record<string, string> {
+  return {
+    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    ...(contentType ? { 'Content-Type': contentType } : {}),
+  };
 }
 
 export const UPLOAD_ROOT = path.resolve(env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
@@ -57,21 +69,60 @@ export async function storeImage(file: Express.Multer.File): Promise<StoredImage
   }
 
   const now = new Date();
-  const folder = path.join(UPLOAD_ROOT, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'));
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+
+  if (isSupabaseStorageEnabled) {
+    const objectPath = `${now.getFullYear()}/${month}/${crypto.randomUUID()}.webp`;
+    const response = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/${SUPABASE_BUCKET}/${objectPath}`,
+      {
+        method: 'POST',
+        headers: {
+          ...supabaseHeaders('image/webp'),
+          'x-upsert': 'false',
+          'cache-control': 'public, max-age=31536000',
+        },
+        body: new Uint8Array(optimized.data),
+      },
+    );
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      console.error('Supabase Storage upload failed', response.status, detail.slice(0, 300));
+      throw new ApiError(502, 'Rasmni saqlashda xatolik yuz berdi', 'STORAGE_ERROR');
+    }
+    return {
+      url: `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/${objectPath}`,
+      publicId: `${SUPABASE_PREFIX}${objectPath}`,
+      ...optimized.info,
+    };
+  }
+
+  const folder = path.join(UPLOAD_ROOT, String(now.getFullYear()), month);
   await fs.mkdir(folder, { recursive: true });
   const filename = `${crypto.randomUUID()}.webp`;
   await fs.writeFile(path.join(folder, filename), optimized.data);
   return {
-    url: `/uploads/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${filename}`,
+    url: `/uploads/${now.getFullYear()}/${month}/${filename}`,
     ...optimized.info,
   };
 }
 
 export async function deleteStoredImage(publicId?: string | null) {
-  if (!publicId || !isCloudinaryEnabled) return;
+  if (!publicId) return;
   try {
-    await cloudinary.uploader.destroy(publicId);
+    if (publicId.startsWith(SUPABASE_PREFIX) && isSupabaseStorageEnabled) {
+      const objectPath = publicId.slice(SUPABASE_PREFIX.length);
+      const response = await fetch(
+        `${SUPABASE_URL}/storage/v1/object/${SUPABASE_BUCKET}/${objectPath}`,
+        { method: 'DELETE', headers: supabaseHeaders() },
+      );
+      if (!response.ok && response.status !== 404) {
+        console.warn('Could not delete Supabase image', publicId, response.status);
+      }
+      return;
+    }
+    if (isCloudinaryEnabled) await cloudinary.uploader.destroy(publicId);
   } catch (error) {
-    console.warn('Could not delete Cloudinary image', publicId, error);
+    console.warn('Could not delete stored image', publicId, error);
   }
 }
