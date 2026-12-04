@@ -1,0 +1,29 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# local database
+.pgdata/
+.pgbin/
+pg.zip
+
+# runtime uploads (seed images are generated)
+server/uploads/*
+!server/uploads/.gitkeep
+
+# logs
+*.log
+npm-debug.log*
+logs/
+coverage/
+
+# vercel
+.vercel

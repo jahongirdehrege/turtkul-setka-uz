@@ -1,0 +1,126 @@
+// TURTKUL SETKA UZ — database schema
+// PostgreSQL + Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Locale {
+  UZ
+  RU
+  EN
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("ADMIN")
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("admins")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  image     String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  translations CategoryTranslation[]
+  products     Product[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model CategoryTranslation {
+  id          String   @id @default(cuid())
+  categoryId  String
+  locale      Locale
+  name        String
+  description String?
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, locale])
+  @@index([locale, name])
+  @@map("category_translations")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  categoryId  String
+  price       Decimal  @db.Decimal(14, 2)
+  currency    String   @default("UZS")
+  unit        String   @default("dona")
+  isActive    Boolean  @default(true)
+  inStock     Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  isNew       Boolean  @default(false)
+  specs       Json?
+  views       Int      @default(0)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category     Category             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  translations ProductTranslation[]
+  images       ProductImage[]
+
+  @@index([categoryId, isActive])
+  @@index([isActive, price])
+  @@index([isActive, createdAt])
+  @@index([isActive, isFeatured])
+  @@index([isActive, isNew])
+  @@map("products")
+}
+
+model ProductTranslation {
+  id          String @id @default(cuid())
+  productId   String
+  locale      Locale
+  name        String
+  description String
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locale])
+  @@index([locale, name])
+  @@map("product_translations")
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  publicId  String?
+  alt       String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+model SiteSettings {
+  id        String   @id @default("main")
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}

@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+client/dist
+server/dist
+.git
+.gitignore
+.pgbin
+.pgdata
+.env
+**/.env
+*.log
+.DS_Store

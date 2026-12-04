@@ -1,0 +1,17 @@
+{
+  "name": "TURTKUL SETKA UZ",
+  "short_name": "SETKA UZ",
+  "description": "Premium setkalar katalogi — To‘rtko‘l.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06080a",
+  "theme_color": "#06080a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
