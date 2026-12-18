@@ -76,10 +76,6 @@ export function Navbar() {
           <div className="navbar__actions">
             <LanguageSwitcher />
             <ThemeSwitcher />
-            <a className="navbar__phone" href={phoneHref(settings.phone)} aria-label={t('common.call')}>
-              <Phone size={17} />
-              <span>{settings.phone}</span>
-            </a>
             <button
               type="button"
               className="navbar__burger"

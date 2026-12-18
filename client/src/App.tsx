@@ -13,6 +13,7 @@ import { ScrollToTop } from './components/ScrollToTop';
 import { PageTransition } from './components/PageTransition';
 import { AnimatedCursor } from './components/AnimatedCursor';
 import { LoadingScreen } from './components/LoadingScreen';
+import { CallFab } from './components/CallFab';
 
 const Home = lazy(() => import('./pages/Home'));
 const Catalog = lazy(() => import('./pages/Catalog'));
@@ -49,6 +50,7 @@ function PublicLayout() {
         </AnimatePresence>
       </main>
       <Footer />
+      <CallFab />
     </>
   );
 }

@@ -12,6 +12,8 @@ interface SmartImageProps {
 export function SmartImage({ src, alt, className = '', eager = false, sizes }: SmartImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  // React 18 passes unknown lowercase attributes straight to the DOM.
+  const priorityAttr = { fetchpriority: eager ? 'high' : 'auto' };
 
   return (
     <div className={`smart-img ${loaded ? 'is-loaded' : ''} ${className}`}>
@@ -22,7 +24,7 @@ export function SmartImage({ src, alt, className = '', eager = false, sizes }: S
         sizes={sizes}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        fetchPriority={eager ? 'high' : 'auto'}
+        {...priorityAttr}
         onLoad={() => setLoaded(true)}
         onError={() => {
           setFailed(true);
