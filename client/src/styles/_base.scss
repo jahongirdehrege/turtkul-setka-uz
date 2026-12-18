@@ -171,10 +171,8 @@ a:focus:not(:focus-visible) {
 }
 
 .glass {
-  background: var(--surface);
+  background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .eyebrow {
@@ -260,7 +258,7 @@ a:focus:not(:focus-visible) {
   cursor: pointer;
   overflow: hidden;
   transition: transform 0.38s var(--ease-out-expo), background-color 0.3s var(--ease-soft),
-    box-shadow 0.35s var(--ease), border-color 0.3s var(--ease-soft), color 0.3s;
+    border-color 0.3s var(--ease-soft), color 0.3s;
   white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -303,7 +301,7 @@ a:focus:not(:focus-visible) {
 }
 
 .btn--primary:hover {
-  box-shadow: 0 28px 60px -18px rgba(var(--accent-rgb), 0.65);
+  border-color: transparent;
 }
 
 .btn--primary::after {
@@ -396,8 +394,7 @@ a:focus:not(:focus-visible) {
   background: var(--surface);
   color: var(--text);
   outline: none;
-  transition: border-color 0.25s var(--ease-soft), background-color 0.25s var(--ease-soft),
-    box-shadow 0.3s var(--ease-soft);
+  transition: border-color 0.25s var(--ease-soft), background-color 0.25s var(--ease-soft);
   touch-action: manipulation;
 }
 

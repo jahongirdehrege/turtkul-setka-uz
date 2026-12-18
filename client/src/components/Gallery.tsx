@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { ProductImage } from '../types';
 import { assetUrl } from '../services/api';
+import { usePresence } from '../hooks/usePresence';
 import { SmartImage } from './SmartImage';
 import { ChevronLeft, ChevronRight, Close } from './Icons';
 
@@ -15,7 +15,7 @@ export function Gallery({ images, name }: GalleryProps) {
   const { t } = useTranslation();
   const [active, setActive] = useState(0);
   const [lightbox, setLightbox] = useState(false);
-  const reduced = useReducedMotion();
+  const { mounted: lightboxMounted, closing: lightboxClosing } = usePresence(lightbox, 180);
   const swipeRef = useRef<{ x: number; y: number; pointerId: number; active: boolean } | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -125,46 +125,38 @@ export function Gallery({ images, name }: GalleryProps) {
         </div>
       ) : null}
 
-      <AnimatePresence>
-        {lightbox ? (
-          <motion.div
-            className="lightbox"
-            role="dialog"
-            aria-modal="true"
-            aria-label={name}
-            initial={reduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setLightbox(false)}
-          >
-            <button type="button" className="lightbox__close" onClick={() => setLightbox(false)} aria-label={t('common.close')}>
-              <Close size={22} />
-            </button>
-            <motion.img
-              key={current.url}
-              src={assetUrl(current.url)}
-              alt={current.alt || name}
-              initial={reduced ? false : { scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(event) => event.stopPropagation()}
-            />
-            {safeImages.length > 1 ? (
-              <div className="lightbox__controls" onClick={(event) => event.stopPropagation()}>
-                <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label={t('common.back')}>
-                  <ChevronLeft size={20} />
-                </button>
-                <span>
-                  {active + 1} / {safeImages.length}
-                </span>
-                <button type="button" className="icon-btn" onClick={() => go(1)} aria-label={t('common.details')}>
-                  <ChevronRight size={20} />
-                </button>
-              </div>
-            ) : null}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {lightboxMounted ? (
+        <div
+          className={`lightbox ${lightboxClosing ? 'is-closing' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={name}
+          onClick={() => setLightbox(false)}
+        >
+          <button type="button" className="lightbox__close" onClick={() => setLightbox(false)} aria-label={t('common.close')}>
+            <Close size={22} />
+          </button>
+          <img
+            key={current.url}
+            src={assetUrl(current.url)}
+            alt={current.alt || name}
+            onClick={(event) => event.stopPropagation()}
+          />
+          {safeImages.length > 1 ? (
+            <div className="lightbox__controls" onClick={(event) => event.stopPropagation()}>
+              <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label={t('common.back')}>
+                <ChevronLeft size={20} />
+              </button>
+              <span>
+                {active + 1} / {safeImages.length}
+              </span>
+              <button type="button" className="icon-btn" onClick={() => go(1)} aria-label={t('common.details')}>
+                <ChevronRight size={20} />
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

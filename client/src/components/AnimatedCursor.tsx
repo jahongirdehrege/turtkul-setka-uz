@@ -16,40 +16,78 @@ export function AnimatedCursor() {
 
     document.documentElement.classList.add('has-custom-cursor');
 
+    const RING_HALF = 19;
+    const DOT_HALF = 3;
     let mouseX = window.innerWidth / 2;
     let mouseY = window.innerHeight / 2;
     let ringX = mouseX;
     let ringY = mouseY;
     let raf = 0;
+    let hovered = false;
+    let down = false;
+
+    const paintDot = () => {
+      dot.style.transform = `translate3d(${mouseX - DOT_HALF}px, ${mouseY - DOT_HALF}px, 0)`;
+    };
+
+    const paintRing = () => {
+      ring.style.transform = `translate3d(${ringX - RING_HALF}px, ${ringY - RING_HALF}px, 0)`;
+    };
+
+    // The rAF loop only runs while the ring is catching up with the pointer,
+    // so an idle pointer costs zero frames.
+    const loop = () => {
+      raf = 0;
+      ringX += (mouseX - ringX) * 0.2;
+      ringY += (mouseY - ringY) * 0.2;
+      if (Math.abs(mouseX - ringX) < 0.2 && Math.abs(mouseY - ringY) < 0.2) {
+        ringX = mouseX;
+        ringY = mouseY;
+        paintRing();
+        return;
+      }
+      paintRing();
+      raf = window.requestAnimationFrame(loop);
+    };
+
+    const startLoop = () => {
+      if (!raf) raf = window.requestAnimationFrame(loop);
+    };
 
     const onMove = (event: MouseEvent) => {
       mouseX = event.clientX;
       mouseY = event.clientY;
-      dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
-    };
-
-    const loop = () => {
-      ringX += (mouseX - ringX) * 0.18;
-      ringY += (mouseY - ringY) * 0.18;
-      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
-      raf = requestAnimationFrame(loop);
+      paintDot();
+      startLoop();
     };
 
     const onOver = (event: MouseEvent) => {
       const target = event.target as Element | null;
-      if (target?.closest('a, button, [role="button"], input, textarea, select, [data-cursor="hover"]')) {
-        ring.classList.add('is-hover');
-      } else {
-        ring.classList.remove('is-hover');
-      }
+      const next = Boolean(
+        target?.closest('a, button, [role="button"], input, textarea, select, [data-cursor="hover"]'),
+      );
+      if (next === hovered) return;
+      hovered = next;
+      ring.classList.toggle('is-hover', hovered);
     };
 
-    const onDown = () => ring.classList.add('is-down');
-    const onUp = () => ring.classList.remove('is-down');
+    const onDown = () => {
+      if (down) return;
+      down = true;
+      ring.classList.add('is-down');
+    };
+
+    const onUp = () => {
+      if (!down) return;
+      down = false;
+      ring.classList.remove('is-down');
+    };
+
     const onLeave = () => {
       dot.style.opacity = '0';
       ring.style.opacity = '0';
     };
+
     const onEnter = () => {
       dot.style.opacity = '1';
       ring.style.opacity = '1';
@@ -61,10 +99,11 @@ export function AnimatedCursor() {
     window.addEventListener('mouseup', onUp);
     document.addEventListener('mouseleave', onLeave);
     document.addEventListener('mouseenter', onEnter);
-    loop();
+    paintDot();
+    paintRing();
 
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseover', onOver);
       window.removeEventListener('mousedown', onDown);

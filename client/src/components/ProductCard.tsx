@@ -1,56 +1,42 @@
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
-import type { MouseEvent } from 'react';
 import type { Product } from '../types';
 import { useLocalized } from '../hooks/useLocalized';
 import { formatNumber } from '../utils/format';
+import { observeReveal } from '../utils/reveal';
 import { SmartImage } from './SmartImage';
 import { ArrowUpRight } from './Icons';
-import { EASE_OUT_EXPO } from '../utils/motion';
 
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { t } = useTranslation();
   const { productName, categoryName, unitLabel } = useLocalized();
-  const reduced = useReducedMotion();
+  const ref = useRef<HTMLElement>(null);
 
   const name = productName(product);
   const primary = product.images.find((image) => image.isPrimary) ?? product.images[0];
   const categoryLabel = categoryName(product.category);
 
-  const rotateX = useMotionValue(0);
-  const rotateY = useMotionValue(0);
-  const springX = useSpring(rotateX, { stiffness: 180, damping: 18, mass: 0.35 });
-  const springY = useSpring(rotateY, { stiffness: 180, damping: 18, mass: 0.35 });
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      node.classList.add('is-in');
+      return;
+    }
+    return observeReveal(node, () => node.classList.add('is-in'));
+  }, []);
 
-  const onMove = (event: MouseEvent<HTMLDivElement>) => {
-    if (reduced || !window.matchMedia('(pointer: fine)').matches) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    rotateX.set(y * -7);
-    rotateY.set(x * 9);
-  };
-
-  const onLeave = () => {
-    rotateX.set(0);
-    rotateY.set(0);
-  };
+  const style = {
+    '--rv-y': '26px',
+    '--rv-s': '0.97',
+    '--rv-delay': `${Math.min(index * 0.045, 0.32)}s`,
+    '--rv-d': '0.7s',
+  } as CSSProperties;
 
   return (
-    <motion.article
-      className="product-card"
-      initial={reduced ? false : { opacity: 0, y: 36, scale: 0.96 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.78, delay: Math.min(index * 0.055, 0.42), ease: EASE_OUT_EXPO }}
-    >
-      <motion.div
-        className="product-card__inner"
-        style={{ rotateX: springX, rotateY: springY }}
-        onMouseMove={onMove}
-        onMouseLeave={onLeave}
-      >
+    <article ref={ref} className="product-card reveal" style={style}>
+      <div className="product-card__inner">
         <Link to={`/product/${product.slug}`} className="product-card__link">
           <div className="product-card__media">
             <SmartImage src={primary?.url} alt={primary?.alt || name} sizes="(max-width: 640px) 90vw, 25vw" />
@@ -76,7 +62,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
             </div>
           </div>
         </Link>
-      </motion.div>
-    </motion.article>
+      </div>
+    </article>
   );
 }

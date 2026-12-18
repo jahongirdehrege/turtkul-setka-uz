@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../contexts/SettingsContext';
-import { useLockBodyScroll, useScrollDirection } from '../hooks/useApi';
+import { useLockBodyScroll } from '../hooks/useApi';
+import { usePresence } from '../hooks/usePresence';
 import { phoneHref, telegramHref } from '../utils/format';
 import { Close, Menu, Phone, Send } from './Icons';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -22,33 +22,62 @@ export function Navbar() {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const location = useLocation();
-  const direction = useScrollDirection();
-  const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
+  const { mounted: menuMounted, closing: menuClosing } = usePresence(open, 260);
   useLockBodyScroll(open);
 
+  // Imperative class toggles on scroll: zero React renders and compositor-only
+  // transform transitions for the hide/reveal effect.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
+    const node = headerRef.current;
+    if (!node) return;
+    let raf = 0;
+    let lastY = window.scrollY;
+    let hidden = false;
+
+    const paint = () => {
+      raf = 0;
+      const y = window.scrollY;
+      const scrolled = y > 24;
+      node.classList.toggle('is-scrolled', scrolled);
+      if (y <= 140) {
+        hidden = false;
+      } else if (y > lastY + 6) {
+        hidden = true;
+      } else if (y < lastY - 6) {
+        hidden = false;
+      }
+      lastY = y;
+      node.classList.toggle('is-hidden', hidden);
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(paint);
+    };
+
+    paint();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
   }, []);
+
+  // While the mobile menu is open the header must stay pinned in view.
+  useEffect(() => {
+    headerRef.current?.classList.toggle('is-hidden', false);
+  }, [open]);
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
 
-  const hidden = direction === 'down' && scrolled && !open;
   const showBack = location.pathname !== '/';
 
   return (
     <>
-      <motion.header
-        className={`navbar ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}
-        initial={false}
-        animate={{ y: hidden ? '-115%' : 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      >
+      <header ref={headerRef} className={`navbar ${open ? 'is-open' : ''}`}>
         <div className={`container navbar__inner ${showBack ? 'has-back' : ''}`}>
           {showBack ? <BackFab /> : null}
           <Link to="/" className="brand">
@@ -91,63 +120,53 @@ export function Navbar() {
             </button>
           </div>
         </div>
-      </motion.header>
+      </header>
 
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            id="mobile-menu"
-            className="mobile-menu"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.28 }}
-          >
-            <div className="mobile-menu__bg" aria-hidden="true" />
-            <div className="mobile-menu__inner">
-              <nav className="mobile-menu__links" aria-label="Mobile navigation">
-                {LINKS.map((link, index) => (
-                  <motion.div
-                    key={link.to}
-                    initial={{ opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.06 * index + 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <NavLink
-                      to={link.to}
-                      end={link.to === '/'}
-                      className={({ isActive }) => `mobile-menu__link ${isActive ? 'is-active' : ''}`}
-                    >
-                      <span className="mobile-menu__index">0{index + 1}</span>
-                      {t(`nav.${link.key}`)}
-                    </NavLink>
-                  </motion.div>
-                ))}
-              </nav>
-
-              <div className="mobile-menu__footer">
-                <a className="btn btn--primary" href={phoneHref(settings.phone)}>
-                  <Phone size={17} />
-                  {settings.phone}
-                </a>
-                <a
-                  className="btn btn--ghost"
-                  href={telegramHref(settings.telegram)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+      {menuMounted ? (
+        <div
+          id="mobile-menu"
+          className={`mobile-menu ${open ? 'is-open' : 'is-closing'}`}
+          aria-hidden={!open}
+        >
+          <div className="mobile-menu__bg" aria-hidden="true" />
+          <div className="mobile-menu__inner">
+            <nav className="mobile-menu__links" aria-label="Mobile navigation">
+              {LINKS.map((link, index) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.to === '/'}
+                  style={{ ['--menu-i' as string]: index }}
+                  className={({ isActive }) => `mobile-menu__link ${isActive ? 'is-active' : ''}`}
                 >
-                  <Send size={17} />
-                  Telegram
-                </a>
-                <div className="mobile-menu__tools">
-                  <LanguageSwitcher compact />
-                  <ThemeSwitcher />
-                </div>
+                  <span className="mobile-menu__index">0{index + 1}</span>
+                  {t(`nav.${link.key}`)}
+                </NavLink>
+              ))}
+            </nav>
+
+            <div className="mobile-menu__footer">
+              <a className="btn btn--primary" href={phoneHref(settings.phone)}>
+                <Phone size={17} />
+                {settings.phone}
+              </a>
+              <a
+                className="btn btn--ghost"
+                href={telegramHref(settings.telegram)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Send size={17} />
+                Telegram
+              </a>
+              <div className="mobile-menu__tools">
+                <LanguageSwitcher compact />
+                <ThemeSwitcher />
               </div>
             </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

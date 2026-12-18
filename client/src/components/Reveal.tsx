@@ -1,17 +1,34 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import type { ReactNode } from 'react';
-import { useIntroReady } from '../utils/intro';
-import { EASE_OUT_EXPO, SPRING_LAND } from '../utils/motion';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { observeReveal } from '../utils/reveal';
+import { isIntroPending, releaseIntro } from '../utils/intro';
 
 export type RevealDirection = 'up' | 'down' | 'left' | 'right' | 'scale' | 'tilt-left' | 'tilt-right';
 
 interface Pose {
-  opacity: number;
   x: number;
   y: number;
   scale: number;
   rotate: number;
-  [key: `--${string}`]: string | number;
+}
+
+function hiddenPose(direction: RevealDirection, distance: number, y: number, scale = 0.94): Pose {
+  switch (direction) {
+    case 'left':
+      return { x: -distance, y: 0, scale: 1, rotate: 0 };
+    case 'right':
+      return { x: distance, y: 0, scale: 1, rotate: 0 };
+    case 'down':
+      return { x: 0, y: -distance, scale: 1, rotate: 0 };
+    case 'scale':
+      return { x: 0, y: y * 0.5, scale, rotate: 0 };
+    case 'tilt-left':
+      return { x: -distance * 0.72, y: y * 0.6, scale: 1, rotate: -2 };
+    case 'tilt-right':
+      return { x: distance * 0.72, y: y * 0.6, scale: 1, rotate: 2 };
+    case 'up':
+    default:
+      return { x: 0, y, scale: 1, rotate: 0 };
+  }
 }
 
 interface RevealProps {
@@ -25,30 +42,11 @@ interface RevealProps {
   duration?: number;
 }
 
-function hiddenState(direction: RevealDirection, distance: number, y: number): Pose {
-  const base: Pose = { opacity: 0, x: 0, y, scale: 1, rotate: 0 };
-  switch (direction) {
-    case 'left':
-      return { ...base, x: -distance, y: 0 };
-    case 'right':
-      return { ...base, x: distance, y: 0 };
-    case 'down':
-      return { ...base, y: -distance };
-    case 'scale':
-      return { ...base, y: y * 0.5, scale: 0.92 };
-    case 'tilt-left':
-      return { ...base, x: -distance, y: y * 0.6, rotate: -2.2 };
-    case 'tilt-right':
-      return { ...base, x: distance, y: y * 0.6, rotate: 2.2 };
-    case 'up':
-    default:
-      return base;
-  }
-}
-
-const shownState: Pose = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 };
-
-/** Scroll-triggered fly-in reveal. Animates transform and opacity only. */
+/**
+ * Scroll-triggered fly-in reveal.
+ * Uses one shared IntersectionObserver and compositor-only CSS transitions
+ * (opacity + transform) so scrolling never runs JS animation frames.
+ */
 export function Reveal({
   children,
   delay = 0,
@@ -56,26 +54,34 @@ export function Reveal({
   direction = 'up',
   distance = 64,
   className,
-  once = true,
   duration = 0.85,
 }: RevealProps) {
-  const reduced = useReducedMotion();
-  if (reduced) return <div className={className}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+  const pose = hiddenPose(direction, distance, y);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      node.classList.add('is-in');
+      return;
+    }
+    return observeReveal(node, () => node.classList.add('is-in'));
+  }, []);
+
+  const style = {
+    '--rv-x': `${pose.x}px`,
+    '--rv-y': `${pose.y}px`,
+    '--rv-r': `${pose.rotate}deg`,
+    '--rv-s': `${pose.scale}`,
+    '--rv-delay': `${delay}s`,
+    '--rv-d': `${duration}s`,
+  } as CSSProperties;
 
   return (
-    <motion.div
-      className={className}
-      initial={hiddenState(direction, distance, y)}
-      whileInView={shownState}
-      viewport={{ once, margin: '-60px 0px -40px 0px' }}
-      transition={{
-        duration,
-        delay,
-        ease: EASE_OUT_EXPO,
-      }}
-    >
+    <div ref={ref} className={`reveal${className ? ` ${className}` : ''}`} style={style}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -90,8 +96,8 @@ interface IntroProps {
 }
 
 /**
- * Opening-scene fly-in. Holds its hidden pose until the loading curtain starts lifting,
- * then lands with an expo-out curve or a soft spring.
+ * Opening-scene fly-in. Hidden until the loading curtain starts lifting,
+ * then animated purely with CSS transforms/keyframes for a smooth 60/120fps landing.
  */
 export function Intro({
   children,
@@ -102,24 +108,25 @@ export function Intro({
   spring = false,
   className,
 }: IntroProps) {
-  const reduced = useReducedMotion();
-  const ready = useIntroReady();
+  const pose = hiddenPose(direction, distance, distance * 0.45, 0.97);
 
-  if (reduced) return <div className={className}>{children}</div>;
+  useEffect(() => {
+    if (!isIntroPending()) releaseIntro();
+  }, []);
 
-  const hidden: Pose = { ...hiddenState(direction, distance, distance * 0.45), rotate };
-  const transition = spring
-    ? { ...SPRING_LAND, delay }
-    : { duration: 1, delay, ease: EASE_OUT_EXPO };
+  const style = {
+    '--in-x': `${pose.x}px`,
+    '--in-y': `${pose.y}px`,
+    '--in-r': `${pose.rotate + rotate}deg`,
+    '--in-s': `${pose.scale}`,
+    '--in-delay': `${delay}s`,
+    '--in-d': spring ? '1.05s' : '0.98s',
+    '--in-ease': spring ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : 'cubic-bezier(0.16, 1, 0.3, 1)',
+  } as CSSProperties;
 
   return (
-    <motion.div
-      className={className}
-      initial={hidden}
-      animate={ready ? shownState : hidden}
-      transition={transition}
-    >
+    <div className={`intro${className ? ` ${className}` : ''}`} style={style}>
       {children}
-    </motion.div>
+    </div>
   );
 }

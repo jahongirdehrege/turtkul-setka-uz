@@ -90,9 +90,7 @@
 }
 
 .skeleton-block {
-  background: var(--skeleton);
-  background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
+  background: var(--surface-2);
   border-radius: var(--r-sm);
 }
 
@@ -182,5 +180,5 @@
 }
 
 .ant-image-preview-mask {
-  backdrop-filter: blur(8px);
+  background: rgba(3, 5, 7, 0.72);
 }

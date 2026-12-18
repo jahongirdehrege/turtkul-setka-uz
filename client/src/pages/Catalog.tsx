@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useApi, useDebouncedValue, useLockBodyScroll } from '../hooks/useApi';
+import { usePresence } from '../hooks/usePresence';
 import { useLocalized } from '../hooks/useLocalized';
 import { getCategories, getProducts } from '../services/catalog.service';
 import type { Product } from '../types';
@@ -41,6 +41,7 @@ export default function Catalog() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const { mounted: drawerMounted, closing: drawerClosing } = usePresence(drawer, 240);
   const [reloadTick, setReloadTick] = useState(0);
   const requestRef = useRef(0);
 
@@ -266,51 +267,39 @@ export default function Catalog() {
         </div>
       </section>
 
-      <AnimatePresence>
-        {drawer ? (
-          <motion.div
-            className="filters-drawer"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+      {drawerMounted ? (
+        <div className={`filters-drawer ${drawerClosing ? 'is-closing' : 'is-open'}`}>
+          <button type="button" className="filters-drawer__backdrop" onClick={() => setDrawer(false)} aria-label={t('common.close')} />
+          <div
+            className="filters-drawer__panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('catalog.filters')}
           >
-            <button type="button" className="filters-drawer__backdrop" onClick={() => setDrawer(false)} aria-label={t('common.close')} />
-            <motion.div
-              className="filters-drawer__panel"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('catalog.filters')}
-            >
-              <div className="filters-drawer__head">
-                <span>{t('catalog.filters')}</span>
-                <button type="button" className="icon-btn" onClick={() => setDrawer(false)} aria-label={t('common.close')}>
-                  <Close size={18} />
-                </button>
-              </div>
-              <div className="filters-drawer__body">
-                <CatalogFilters
-                  categories={categories.data ?? []}
-                  values={filters}
-                  priceBounds={meta?.priceBounds ?? null}
-                  onChange={updateFilters}
-                  onReset={reset}
-                  variant="panel"
-                />
-              </div>
-              <div className="filters-drawer__foot">
-                <button type="button" className="btn btn--primary btn--block" onClick={() => setDrawer(false)}>
-                  {t('common.apply')}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            <div className="filters-drawer__head">
+              <span>{t('catalog.filters')}</span>
+              <button type="button" className="icon-btn" onClick={() => setDrawer(false)} aria-label={t('common.close')}>
+                <Close size={18} />
+              </button>
+            </div>
+            <div className="filters-drawer__body">
+              <CatalogFilters
+                categories={categories.data ?? []}
+                values={filters}
+                priceBounds={meta?.priceBounds ?? null}
+                onChange={updateFilters}
+                onReset={reset}
+                variant="panel"
+              />
+            </div>
+            <div className="filters-drawer__foot">
+              <button type="button" className="btn btn--primary btn--block" onClick={() => setDrawer(false)}>
+                {t('common.apply')}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

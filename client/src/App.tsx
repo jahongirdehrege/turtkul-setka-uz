@@ -1,7 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useOutlet } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { SettingsProvider } from './contexts/SettingsContext';
@@ -14,15 +13,27 @@ import { PageTransition } from './components/PageTransition';
 import { AnimatedCursor } from './components/AnimatedCursor';
 import { LoadingScreen } from './components/LoadingScreen';
 import { CallFab } from './components/CallFab';
+import {
+  loadAbout,
+  loadAdmin,
+  loadCatalog,
+  loadCategories,
+  loadContact,
+  loadHome,
+  loadNotFound,
+  loadProductDetails,
+  prefetchPublicRoutes,
+  prefetchRoute,
+} from './utils/prefetch';
 
-const Home = lazy(() => import('./pages/Home'));
-const Catalog = lazy(() => import('./pages/Catalog'));
-const Categories = lazy(() => import('./pages/Categories'));
-const ProductDetails = lazy(() => import('./pages/ProductDetails'));
-const About = lazy(() => import('./pages/About'));
-const Contact = lazy(() => import('./pages/Contact'));
-const NotFound = lazy(() => import('./pages/NotFound'));
-const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
+const Home = lazy(loadHome);
+const Catalog = lazy(loadCatalog);
+const Categories = lazy(loadCategories);
+const ProductDetails = lazy(loadProductDetails);
+const About = lazy(loadAbout);
+const Contact = lazy(loadContact);
+const NotFound = lazy(loadNotFound);
+const AdminRoutes = lazy(loadAdmin);
 
 function RouteFallback() {
   return (
@@ -45,9 +56,7 @@ function PublicLayout() {
       <ScrollProgress />
       <Navbar />
       <main id="main">
-        <AnimatePresence mode="wait">
-          <PageTransition key={location.pathname}>{outlet}</PageTransition>
-        </AnimatePresence>
+        <PageTransition key={location.pathname}>{outlet}</PageTransition>
       </main>
       <Footer />
       <CallFab />
@@ -73,6 +82,43 @@ function AppRoutes() {
 }
 
 function Shell() {
+  useEffect(() => {
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(prefetchPublicRoutes, 1400);
+    };
+    if (document.documentElement.classList.contains('is-intro-ready')) {
+      schedule();
+    } else {
+      window.addEventListener('ts:intro-ready', schedule, { once: true });
+    }
+
+    // Warm the next route's chunk as soon as the visitor shows intent on any
+    // same-origin link, so navigation never waits on a lazy chunk.
+    const onIntent = (event: Event) => {
+      const target = event.target as Element | null;
+      const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      try {
+        const url = new URL(anchor.href, window.location.href);
+        if (url.origin === window.location.origin) prefetchRoute(url.pathname);
+      } catch {
+        /* ignore malformed hrefs */
+      }
+    };
+    document.addEventListener('pointerover', onIntent, { passive: true });
+    document.addEventListener('focusin', onIntent, { passive: true });
+    document.addEventListener('touchstart', onIntent, { passive: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('ts:intro-ready', schedule);
+      document.removeEventListener('pointerover', onIntent);
+      document.removeEventListener('focusin', onIntent);
+      document.removeEventListener('touchstart', onIntent);
+    };
+  }, []);
+
   return (
     <BrowserRouter>
       <ScrollToTop />
