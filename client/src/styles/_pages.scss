@@ -617,6 +617,17 @@
   background: var(--bg-2);
 }
 
+.gallery__stage--swipe {
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.gallery__stage--swipe:active {
+  cursor: grabbing;
+}
+
 .gallery__main {
   display: block;
   width: 100%;

@@ -11,7 +11,7 @@ import { Marquee } from '../components/Marquee';
 import { SectionHeading } from '../components/SectionHeading';
 import { CategoryCard } from '../components/CategoryCard';
 import { ProductGrid } from '../components/ProductGrid';
-import { Reveal } from '../components/Reveal';
+import { Intro, Reveal } from '../components/Reveal';
 import { StatCounter } from '../components/StatCounter';
 import { MagneticButton } from '../components/MagneticButton';
 import { SmartImage } from '../components/SmartImage';
@@ -48,24 +48,25 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero__ambient" aria-hidden="true" />
+        <span className="hero__beam" aria-hidden="true" />
         <div className="container hero__inner">
           <div className="hero__copy">
-            <Reveal>
+            <Intro direction="left" distance={46} delay={0.02}>
               <span className="hero__badge">
                 <i aria-hidden="true" />
                 {pick(settings.hero.badge)}
               </span>
-            </Reveal>
-            <Reveal delay={0.08}>
+            </Intro>
+            <Intro direction="left" distance={96} rotate={-1.6} delay={0.08}>
               <h1 className="hero__title">
                 {pick(settings.hero.title)}{' '}
                 <span className="gradient-text hero__accent">{pick(settings.hero.accent)}</span>
               </h1>
-            </Reveal>
-            <Reveal delay={0.16}>
+            </Intro>
+            <Intro direction="right" distance={70} delay={0.18}>
               <p className="hero__subtitle">{pick(settings.hero.subtitle)}</p>
-            </Reveal>
-            <Reveal delay={0.24} className="hero__actions">
+            </Intro>
+            <Intro direction="up" distance={52} delay={0.27} className="hero__actions">
               <MagneticButton>
                 <Link to="/catalog" className="btn btn--primary btn--lg">
                   {pick(settings.hero.ctaPrimary)}
@@ -76,8 +77,8 @@ export default function Home() {
                 {pick(settings.hero.ctaSecondary)}
                 <ArrowUpRight size={18} />
               </Link>
-            </Reveal>
-            <Reveal delay={0.32} className="hero__trust">
+            </Intro>
+            <Intro direction="left" distance={54} delay={0.36} className="hero__trust">
               <div className="hero__trust-item">
                 <strong>{categories.data?.length ?? 9}</strong>
                 <span>{t('home.statsNote')}</span>
@@ -92,12 +93,12 @@ export default function Home() {
                 <strong>24/7</strong>
                 <span>Telegram</span>
               </div>
-            </Reveal>
+            </Intro>
           </div>
 
-          <Reveal delay={0.18} className="hero__visual">
+          <Intro direction="right" distance={110} rotate={2.4} delay={0.12} spring className="hero__visual">
             <HeroScene />
-          </Reveal>
+          </Intro>
         </div>
 
         <div className="hero__scroll" aria-hidden="true">
@@ -118,7 +119,12 @@ export default function Home() {
           />
           <div className="category-grid">
             {(categories.data ?? []).slice(0, 6).map((category, index) => (
-              <Reveal key={category.id} delay={Math.min(index * 0.06, 0.3)}>
+              <Reveal
+                key={category.id}
+                delay={Math.min(index * 0.06, 0.3)}
+                distance={46}
+                direction={index % 3 === 0 ? 'tilt-left' : index % 3 === 1 ? 'up' : 'tilt-right'}
+              >
                 <CategoryCard category={category} index={index} />
               </Reveal>
             ))}
@@ -145,7 +151,7 @@ export default function Home() {
 
       <section className="section about-strip">
         <div className="container about-strip__inner">
-          <Reveal className="about-strip__visual">
+          <Reveal className="about-strip__visual" direction="left" distance={70}>
             <div className="about-strip__main">
               <SmartImage src="/images/seed/qurilish-setkasi-3mm-1.webp" alt="TURTKUL SETKA UZ" sizes="(max-width: 900px) 90vw, 40vw" />
             </div>
@@ -158,7 +164,7 @@ export default function Home() {
             </div>
           </Reveal>
 
-          <Reveal delay={0.12} className="about-strip__content">
+          <Reveal delay={0.12} className="about-strip__content" direction="right" distance={70}>
             <span className="eyebrow">{t('home.aboutEyebrow')}</span>
             <h2>{pick(settings.about.title)}</h2>
             <p className="about-strip__text">{pick(settings.about.text)}</p>
@@ -192,7 +198,7 @@ export default function Home() {
             {why.map((item, index) => {
               const Icon = WHY_ICONS[index] ?? Shield;
               return (
-                <Reveal key={item.title} delay={index * 0.07} className="why-card">
+                <Reveal key={item.title} delay={index * 0.07} className="why-card" direction="scale" distance={40}>
                   <span className="why-card__icon">
                     <Icon size={24} />
                   </span>
@@ -225,7 +231,13 @@ export default function Home() {
           />
           <div className="process-grid">
             {steps.map((step, index) => (
-              <Reveal key={step.title} delay={index * 0.08} className="process-card">
+              <Reveal
+                key={step.title}
+                delay={index * 0.08}
+                className="process-card"
+                direction={index === 1 ? 'up' : index === 0 ? 'left' : 'right'}
+                distance={52}
+              >
                 <span className="process-card__number">0{index + 1}</span>
                 <span className="process-card__line" aria-hidden="true" />
                 <h3>{step.title}</h3>
@@ -257,7 +269,7 @@ export default function Home() {
 
       <section className="section">
         <div className="container">
-          <Reveal className="cta-panel">
+          <Reveal className="cta-panel" direction="scale" distance={50}>
             <div className="cta-panel__mesh" aria-hidden="true" />
             <div className="cta-panel__text">
               <span className="eyebrow">{t('contact.eyebrow')}</span>

@@ -1,10 +1,28 @@
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 
 const ACCENT = '#e08a4b';
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function MeshWave({ animate, segments }: { animate: boolean; segments: number }) {
+interface DragState {
+  x: number;
+  y: number;
+  dragging: boolean;
+  lastX: number;
+  lastY: number;
+}
+
+function MeshWave({
+  animate,
+  segments,
+  dragRef,
+}: {
+  animate: boolean;
+  segments: number;
+  dragRef: MutableRefObject<DragState>;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const geometryRef = useRef<THREE.PlaneGeometry>(null);
 
@@ -34,7 +52,6 @@ function MeshWave({ animate, segments }: { animate: boolean; segments: number })
         );
       }
       positions.needsUpdate = true;
-      geometry.computeVertexNormals();
     }
 
     if (meshRef.current) {
@@ -42,10 +59,24 @@ function MeshWave({ animate, segments }: { animate: boolean; segments: number })
       meshRef.current.rotation.x = -1.02 + Math.sin(time * 0.18) * 0.05;
       meshRef.current.rotation.y = Math.sin(time * 0.1) * 0.12;
     }
+
+    const drag = dragRef.current;
+    if (!drag.dragging) {
+      drag.x *= 0.982;
+      drag.y *= 0.982;
+    }
+    const group = groupRef.current;
+    if (group) {
+      group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, drag.x, 0.09);
+      group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, drag.y, 0.09);
+      const targetScale = drag.dragging ? 1.045 : 1;
+      const nextScale = THREE.MathUtils.lerp(group.scale.x, targetScale, 0.08);
+      group.scale.setScalar(nextScale);
+    }
   });
 
   return (
-    <group>
+    <group ref={groupRef}>
       <mesh ref={meshRef} rotation={[-1.02, 0, 0]}>
         <planeGeometry ref={geometryRef} args={[4.8, 4.8, segments, segments]} />
         <meshBasicMaterial color={ACCENT} wireframe transparent opacity={0.5} />
@@ -68,9 +99,10 @@ function MeshWave({ animate, segments }: { animate: boolean; segments: number })
 
 export function HeroScene({ className = '' }: { className?: string }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<DragState>({ x: 0, y: 0, dragging: false, lastX: 0, lastY: 0 });
   const [active, setActive] = useState(true);
   const [reduced, setReduced] = useState(false);
-  const [segments, setSegments] = useState(56);
+  const [segments, setSegments] = useState(48);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -78,7 +110,7 @@ export function HeroScene({ className = '' }: { className?: string }) {
     const onMotion = () => setReduced(motionQuery.matches);
     onMotion();
     motionQuery.addEventListener('change', onMotion);
-    setSegments(window.innerWidth < 768 ? 34 : 56);
+    setSegments(window.innerWidth < 768 ? 30 : 48);
 
     const element = wrapperRef.current;
     if (!element || typeof IntersectionObserver === 'undefined') {
@@ -96,16 +128,64 @@ export function HeroScene({ className = '' }: { className?: string }) {
     };
   }, []);
 
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (reduced) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      const drag = dragRef.current;
+      drag.dragging = true;
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      event.currentTarget.classList.add('is-grabbing');
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* ignore */
+      }
+    },
+    [reduced],
+  );
+
+  const onPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.dragging) return;
+    const dx = event.clientX - drag.lastX;
+    const dy = event.clientY - drag.lastY;
+    drag.lastX = event.clientX;
+    drag.lastY = event.clientY;
+    drag.y = clamp(drag.y + dx * 0.007, -0.95, 0.95);
+    drag.x = clamp(drag.x + dy * 0.005, -0.45, 0.45);
+  }, []);
+
+  const endDrag = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.dragging) return;
+    drag.dragging = false;
+    event.currentTarget.classList.remove('is-grabbing');
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }, []);
+
   return (
-    <div ref={wrapperRef} className={`hero-scene ${className}`} aria-hidden="true">
+    <div
+      ref={wrapperRef}
+      className={`hero-scene ${className}`}
+      aria-hidden="true"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
+    >
       <div className="hero-scene__glow" />
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={[1, 1.6]}
         camera={{ position: [0, 0, 5.6], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        frameloop={active ? 'always' : 'never'}
+        frameloop={active && !reduced ? 'always' : 'demand'}
       >
-        <MeshWave animate={!reduced} segments={segments} />
+        <MeshWave animate={!reduced} segments={segments} dragRef={dragRef} />
       </Canvas>
       <div className="hero-scene__grid" />
       <div className="hero-scene__tag hero-scene__tag--top">
@@ -113,6 +193,7 @@ export function HeroScene({ className = '' }: { className?: string }) {
         MESH / 3D
       </div>
       <div className="hero-scene__tag hero-scene__tag--bottom">To‘rtko‘l · 42°N 61°E</div>
+      <span className="hero-scene__hint">DRAG</span>
     </div>
   );
 }

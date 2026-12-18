@@ -20,12 +20,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(readInitialTheme);
 
   useEffect(() => {
+    const scheme = theme === 'dark' ? 'only dark' : 'only light';
     document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = scheme;
     try {
       localStorage.setItem('ts-theme', theme);
     } catch {
       /* storage unavailable */
     }
+    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (schemeMeta) schemeMeta.setAttribute('content', scheme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#06080a' : '#f1eee8');
   }, [theme]);

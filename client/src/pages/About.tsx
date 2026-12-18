@@ -28,7 +28,7 @@ export default function About() {
 
       <section className="section">
         <div className="container about-page">
-          <Reveal className="about-page__visual">
+          <Reveal className="about-page__visual" direction="left" distance={70}>
             <div className="about-page__image about-page__image--main">
               <SmartImage src="/images/seed/rabitsa-rulon-1x10-1.webp" alt="TURTKUL SETKA UZ" eager sizes="(max-width: 900px) 90vw, 45vw" />
             </div>
@@ -42,7 +42,7 @@ export default function About() {
             </div>
           </Reveal>
 
-          <Reveal delay={0.1} className="about-page__story">
+          <Reveal delay={0.1} className="about-page__story" direction="right" distance={70}>
             <span className="eyebrow">{t('about.eyebrow')}</span>
             <h2>{pick(settings.about.title)}</h2>
             <p>{pick(settings.about.text)}</p>
@@ -74,7 +74,7 @@ export default function About() {
 
           <div className="values-grid">
             {values.map((value, index) => (
-              <Reveal key={value.title} delay={index * 0.08} className="value-card">
+              <Reveal key={value.title} delay={index * 0.08} className="value-card" direction="scale" distance={40}>
                 <span className="value-card__index">0{index + 1}</span>
                 <Quote size={26} className="value-card__quote" />
                 <h3>{value.title}</h3>
@@ -87,7 +87,7 @@ export default function About() {
 
       <section className="section activity">
         <div className="container activity__inner">
-          <Reveal className="activity__content">
+          <Reveal className="activity__content" direction="left" distance={64}>
             <span className="eyebrow">{t('about.activityEyebrow')}</span>
             <h2>{t('about.activityTitle')}</h2>
             <p>{t('about.activityText')}</p>
@@ -103,7 +103,7 @@ export default function About() {
               <ArrowUpRight size={17} />
             </Link>
           </Reveal>
-          <Reveal delay={0.1} className="activity__media">
+          <Reveal delay={0.1} className="activity__media" direction="right" distance={64}>
             <SmartImage src="/images/seed/panjara-3d-panel-1.webp" alt="3D panel" sizes="(max-width: 900px) 90vw, 45vw" />
             <div className="activity__media-tag">
               <span>01 — 09</span>
@@ -123,7 +123,7 @@ export default function About() {
 
       <section className="section">
         <div className="container">
-          <Reveal className="cta-panel">
+          <Reveal className="cta-panel" direction="scale" distance={40}>
             <div className="cta-panel__mesh" aria-hidden="true" />
             <div className="cta-panel__text">
               <span className="eyebrow">{t('contact.eyebrow')}</span>

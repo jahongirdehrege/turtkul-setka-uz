@@ -60,7 +60,12 @@ export default function Categories() {
               {categories.map((category, index) => {
                 const description = category.translations[locale]?.description || category.translations.uz.description;
                 return (
-                  <Reveal key={category.id} delay={Math.min(index * 0.05, 0.3)}>
+                  <Reveal
+                    key={category.id}
+                    delay={Math.min(index * 0.05, 0.3)}
+                    distance={48}
+                    direction={index % 3 === 0 ? 'tilt-left' : index % 3 === 1 ? 'up' : 'tilt-right'}
+                  >
                     <Link
                       to={`/catalog?category=${encodeURIComponent(category.slug)}`}
                       className="category-tile"
@@ -95,7 +100,7 @@ export default function Categories() {
             </div>
           )}
 
-          <Reveal className="categories-cta">
+          <Reveal className="categories-cta" direction="scale" distance={40}>
             <div>
               <h3>{t('catalog.title')}</h3>
               <p>{t('catalog.subtitle')}</p>

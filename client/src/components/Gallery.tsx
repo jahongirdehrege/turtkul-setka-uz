@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { ProductImage } from '../types';
@@ -16,6 +16,8 @@ export function Gallery({ images, name }: GalleryProps) {
   const [active, setActive] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const reduced = useReducedMotion();
+  const swipeRef = useRef<{ x: number; y: number; pointerId: number; active: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
 
   const safeImages = images.length ? images : [{ id: 'placeholder', url: '/images/placeholder.svg', alt: name, isPrimary: true, sortOrder: 0 }];
   const current = safeImages[Math.min(active, safeImages.length - 1)];
@@ -42,13 +44,48 @@ export function Gallery({ images, name }: GalleryProps) {
     };
   }, [lightbox, go]);
 
+  const onStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (safeImages.length < 2) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    swipeRef.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, active: true };
+  };
+
+  const onStagePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const swipe = swipeRef.current;
+    if (!swipe || !swipe.active) return;
+    swipe.active = false;
+    swipeRef.current = null;
+    if (event.pointerId !== swipe.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      suppressClickRef.current = true;
+      go(dx < 0 ? 1 : -1);
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 80);
+    }
+  };
+
+  const onStagePointerCancel = () => {
+    swipeRef.current = null;
+  };
+
   return (
     <div className="gallery">
-      <div className="gallery__stage">
+      <div
+        className={`gallery__stage ${safeImages.length > 1 ? 'gallery__stage--swipe' : ''}`}
+        onPointerDown={onStagePointerDown}
+        onPointerUp={onStagePointerUp}
+        onPointerCancel={onStagePointerCancel}
+      >
         <button
           type="button"
           className="gallery__main"
-          onClick={() => setLightbox(true)}
+          onClick={() => {
+            if (suppressClickRef.current) return;
+            setLightbox(true);
+          }}
           aria-label={`${name} — ${t('common.details')}`}
         >
           <SmartImage key={current.url} src={current.url} alt={current.alt || name} eager sizes="(max-width: 900px) 94vw, 46vw" />

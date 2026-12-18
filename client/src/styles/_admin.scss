@@ -1132,6 +1132,7 @@
   background: #06080a;
   color: #f2f5f7;
   overflow: hidden;
+  color-scheme: only dark;
 }
 
 .admin-login__bg {
@@ -1140,6 +1141,8 @@
   background:
     radial-gradient(45% 45% at 72% 24%, rgba(224, 138, 75, 0.22), transparent 70%),
     radial-gradient(40% 40% at 16% 82%, rgba(70, 120, 160, 0.16), transparent 70%);
+  animation: admin-bg-breathe 9s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
 
 .admin-login__grid {
@@ -1160,6 +1163,8 @@
   background: rgba(12, 16, 21, 0.72);
   backdrop-filter: blur(22px) saturate(140%);
   box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.8);
+  animation: admin-panel-in 0.78s var(--ease-out-expo) both;
+  will-change: transform, opacity;
 }
 
 .admin-login__brand {
@@ -1451,5 +1456,133 @@
 
   .admin-panel {
     padding: 12px;
+  }
+}
+
+/* ── Admin motion polish ─────────────────────────────────── */
+.admin-page {
+  animation: admin-page-in 0.58s var(--ease-out-expo) both;
+}
+
+.admin-login__password button {
+  transition: color 0.25s var(--ease-soft), transform 0.3s var(--ease-out-expo);
+}
+
+.admin-login__password button:active {
+  transform: translateY(-50%) scale(0.86);
+}
+
+.admin-login__foot a {
+  transition: color 0.25s var(--ease-soft);
+}
+
+.admin-topbar__burger {
+  transition: transform 0.35s var(--ease-out-expo), border-color 0.25s var(--ease-soft), color 0.25s var(--ease-soft);
+}
+
+.admin-topbar__burger:active {
+  transform: scale(0.9);
+}
+
+.admin-nav__link {
+  transition: background 0.22s, color 0.22s, border-color 0.22s, transform 0.3s var(--ease-out-expo);
+  touch-action: manipulation;
+}
+
+.admin-nav__link:active {
+  transform: scale(0.975);
+}
+
+.admin-back,
+.admin-table-link {
+  touch-action: manipulation;
+}
+
+.admin-stat {
+  transition: transform 0.35s var(--ease-out-expo), border-color 0.3s var(--ease-soft), box-shadow 0.35s var(--ease-soft);
+}
+
+.admin-stat:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-stat:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.admin-panel,
+.admin-card {
+  transition: border-color 0.3s var(--ease-soft), box-shadow 0.35s var(--ease-soft);
+}
+
+.admin-panel:hover,
+.admin-card:hover {
+  border-color: var(--line-strong);
+}
+
+.ant-btn {
+  transition: transform 0.3s var(--ease-out-expo), background-color 0.25s, border-color 0.25s, color 0.25s,
+    box-shadow 0.25s !important;
+}
+
+.ant-btn:not(:disabled):active {
+  transform: scale(0.965);
+}
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-picker {
+  transition: border-color 0.25s var(--ease-soft), box-shadow 0.25s var(--ease-soft), background-color 0.25s !important;
+}
+
+@keyframes admin-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes admin-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes admin-bg-breathe {
+  from {
+    opacity: 0.82;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-nav__link:hover {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-stat:hover,
+  .admin-stat:active,
+  .admin-nav__link:hover,
+  .admin-nav__link:active,
+  .admin-login__password button:active,
+  .admin-topbar__burger:active,
+  .ant-btn:not(:disabled):active {
+    transform: none;
   }
 }

@@ -130,11 +130,11 @@ export default function ProductDetails() {
           />
 
           <div className="product-detail__grid">
-            <Reveal className="product-detail__media">
+            <Reveal className="product-detail__media" direction="left" distance={64}>
               <Gallery images={product.images} name={name} />
             </Reveal>
 
-            <Reveal delay={0.1} className="product-detail__info">
+            <Reveal delay={0.1} className="product-detail__info" direction="right" distance={64}>
               <div className="product-detail__eyebrow">
                 {category ? (
                   <Link to={`/catalog?category=${encodeURIComponent(category.slug)}`} className="chip chip--accent">

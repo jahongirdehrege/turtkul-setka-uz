@@ -8,6 +8,7 @@ import { phoneHref, telegramHref } from '../utils/format';
 import { Close, Menu, Phone, Send } from './Icons';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import { BackFab } from './BackFab';
 
 const LINKS = [
   { to: '/', key: 'home' },
@@ -38,6 +39,7 @@ export function Navbar() {
   }, [location.pathname]);
 
   const hidden = direction === 'down' && scrolled && !open;
+  const showBack = location.pathname !== '/';
 
   return (
     <>
@@ -47,7 +49,8 @@ export function Navbar() {
         animate={{ y: hidden ? '-115%' : 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="container navbar__inner">
+        <div className={`container navbar__inner ${showBack ? 'has-back' : ''}`}>
+          {showBack ? <BackFab /> : null}
           <Link to="/" className="brand">
             <span className="brand__mark" aria-hidden="true">
               <i />

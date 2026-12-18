@@ -12,6 +12,9 @@ import './styles/main.scss';
 import './i18n';
 import App from './App';
 
+// Ensures :active touch feedback fires reliably on iOS Safari.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -7,6 +7,7 @@ import { useLocalized } from '../hooks/useLocalized';
 import { formatNumber } from '../utils/format';
 import { SmartImage } from './SmartImage';
 import { ArrowUpRight } from './Icons';
+import { EASE_OUT_EXPO } from '../utils/motion';
 
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { t } = useTranslation();
@@ -39,10 +40,10 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   return (
     <motion.article
       className="product-card"
-      initial={reduced ? false : { opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduced ? false : { opacity: 0, y: 36, scale: 0.96 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.6, delay: Math.min(index * 0.05, 0.4), ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.78, delay: Math.min(index * 0.055, 0.42), ease: EASE_OUT_EXPO }}
     >
       <motion.div
         className="product-card__inner"

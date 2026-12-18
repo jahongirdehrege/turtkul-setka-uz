@@ -45,7 +45,7 @@ function PublicLayout() {
       <ScrollProgress />
       <Navbar />
       <main id="main">
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence mode="wait">
           <PageTransition key={location.pathname}>{outlet}</PageTransition>
         </AnimatePresence>
       </main>

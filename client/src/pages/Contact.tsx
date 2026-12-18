@@ -103,7 +103,12 @@ export default function Contact() {
               );
 
               return (
-                <Reveal key={card.key} delay={Math.min(index * 0.06, 0.3)}>
+                <Reveal
+                  key={card.key}
+                  delay={Math.min(index * 0.06, 0.3)}
+                  distance={40}
+                  direction={index % 2 === 0 ? 'tilt-left' : 'tilt-right'}
+                >
                   {card.href ? (
                     <a
                       className="contact-card"
@@ -121,7 +126,7 @@ export default function Contact() {
           </div>
 
           <div className="contact-layout">
-            <Reveal className="contact-map">
+            <Reveal className="contact-map" direction="left" distance={60}>
               <div className="contact-map__head">
                 <span className="eyebrow">{t('contact.mapTitle')}</span>
                 <a href={mapHref(address)} target="_blank" rel="noopener noreferrer" className="contact-map__link">
@@ -142,7 +147,7 @@ export default function Contact() {
               )}
             </Reveal>
 
-            <Reveal delay={0.1} className="contact-cta">
+            <Reveal delay={0.1} className="contact-cta" direction="right" distance={60}>
               <span className="eyebrow">{t('contact.eyebrow')}</span>
               <h2>{t('home.ctaTitle')}</h2>
               <p>{t('contact.responseNote')}</p>
