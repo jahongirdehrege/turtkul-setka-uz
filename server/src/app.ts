@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -69,7 +70,9 @@ app.get('/sitemap.xml', sitemap);
 app.get('/robots.txt', robots);
 
 // Serve the built SPA (single-service production deployment).
-const clientDist = path.resolve(process.cwd(), '..', 'client', 'dist');
+// Resolve from this module so the path works regardless of the process cwd.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const clientDist = path.join(repoRoot, 'client', 'dist');
 const indexHtml = path.join(clientDist, 'index.html');
 if (fs.existsSync(indexHtml)) {
   app.use(

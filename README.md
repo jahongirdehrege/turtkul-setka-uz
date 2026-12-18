@@ -208,7 +208,7 @@ The app is designed as **one Node service + one managed PostgreSQL database**.
 1. Create a PostgreSQL database (Supabase, Neon, Render, Railway, …).
 2. Deploy this repository as a Node web service.
    - Build: `npm ci --include=dev && npx prisma generate --schema server/prisma/schema.prisma && npm run build`
-   - Start: `npm start`
+   - Start: `npx prisma migrate deploy --schema server/prisma/schema.prisma && node server/dist/server.js`
    - Health check: `/api/health`
 3. Set the environment variables above.
 4. Run migrations and the seed once:
