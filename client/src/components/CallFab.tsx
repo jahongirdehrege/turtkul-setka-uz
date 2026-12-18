@@ -12,6 +12,10 @@ export function CallFab() {
   return (
     <div className="call-fab">
       <span className="call-fab__glow" aria-hidden="true" />
+      <span className="call-fab__ripple" aria-hidden="true">
+        <i />
+        <i />
+      </span>
       <div className="call-fab__magnet">
         <span className="call-fab__halo" aria-hidden="true" />
         <a
